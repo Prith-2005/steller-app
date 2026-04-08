@@ -1,5 +1,12 @@
 # My Stellar App
 
+![screenshot](./public/img1.png)
+![screenshot](./public/img2.png)
+![screenshot](./public/img3.png)
+
+
+contract address - "CBM65EOECO45LCR7DHZOYJVKC4T2MRWZO35WKUJM2YXJM6WQ2LGRSZJT"
+
 A React-based frontend application for interacting with the Stellar blockchain, featuring a smart contract for a simple "Hello World" functionality.
 
 ## Features
