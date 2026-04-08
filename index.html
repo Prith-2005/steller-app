@@ -1,13 +1,471 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>demo1</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VoteStar — On-Chain Polling on Stellar</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0a0a0f;
+    --ink2: #3b3b4a;
+    --ink3: #7a7a8c;
+    --surface: #ffffff;
+    --surface2: #f4f3f0;
+    --surface3: #eae9e4;
+    --accent: #6c47ff;
+    --accent2: #9b73ff;
+    --gold: #e8a838;
+    --teal: #1cc9a0;
+    --border: rgba(10,10,15,0.1);
+    --border2: rgba(10,10,15,0.06);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2.5rem;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border2);
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.15rem; letter-spacing: -0.03em;
+    display: flex; align-items: center; gap: 8px; color: var(--ink);
+    text-decoration: none;
+  }
+  .nav-logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .nav-links { display: flex; align-items: center; gap: 2rem; }
+  .nav-links a { font-size: 0.85rem; font-weight: 500; color: var(--ink2); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-cta {
+    background: var(--ink); color: #fff;
+    padding: 0.5rem 1.2rem; border-radius: 50px;
+    font-size: 0.82rem; font-weight: 600;
+    text-decoration: none; transition: background 0.2s, transform 0.15s;
+    border: none; cursor: pointer; font-family: inherit;
+  }
+  .nav-cta:hover { background: var(--accent); transform: translateY(-1px); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 7rem 2rem 4rem;
+    position: relative; overflow: hidden;
+    text-align: center;
+  }
+  .hero-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 60% at 20% 80%, rgba(108,71,255,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 50% at 80% 20%, rgba(28,201,160,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 60% 70%, rgba(232,168,56,0.05) 0%, transparent 60%);
+  }
+  .hero-grid-lines {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(10,10,15,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(10,10,15,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 80%);
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(108,71,255,0.08); border: 1px solid rgba(108,71,255,0.2);
+    color: var(--accent); border-radius: 50px;
+    padding: 0.3rem 0.9rem; font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.5s ease both;
+  }
+  .hero-badge-pulse {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--teal);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity:1;transform:scale(1); } 50% { opacity:0.5;transform:scale(1.4); } }
+  h1 {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    line-height: 1.0; letter-spacing: -0.04em; color: var(--ink);
+    max-width: 900px; animation: fadeUp 0.5s 0.1s ease both;
+  }
+  h1 .accent-word { color: var(--accent); }
+  h1 .teal-word { color: var(--teal); }
+  .hero-sub {
+    margin-top: 1.5rem; font-size: 1.1rem; font-weight: 300; color: var(--ink2);
+    max-width: 560px; line-height: 1.7; animation: fadeUp 0.5s 0.2s ease both;
+  }
+  .hero-actions {
+    display: flex; gap: 1rem; align-items: center; margin-top: 2.5rem; flex-wrap: wrap; justify-content: center;
+    animation: fadeUp 0.5s 0.3s ease both;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+    padding: 0.8rem 2rem; border-radius: 50px;
+    font-size: 0.95rem; font-weight: 600;
+    text-decoration: none; border: none; cursor: pointer; font-family: inherit;
+    transition: transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(108,71,255,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,71,255,0.4); }
+  .btn-secondary {
+    background: transparent; color: var(--ink);
+    padding: 0.8rem 2rem; border-radius: 50px;
+    font-size: 0.95rem; font-weight: 500;
+    text-decoration: none; border: 1.5px solid var(--border);
+    cursor: pointer; font-family: inherit; transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .hero-stats {
+    display: flex; gap: 3rem; margin-top: 4rem; flex-wrap: wrap; justify-content: center;
+    animation: fadeUp 0.5s 0.4s ease both;
+  }
+  .hero-stat { text-align: center; }
+  .hero-stat-num { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.8rem; letter-spacing: -0.03em; color: var(--ink); }
+  .hero-stat-label { font-size: 0.78rem; color: var(--ink3); margin-top: 2px; }
+  .hero-stat-divider { width: 1px; background: var(--border); align-self: stretch; }
+  @keyframes fadeUp { from { opacity:0;transform:translateY(20px); } to { opacity:1;transform:translateY(0); } }
+
+  /* SECTIONS */
+  section { padding: 6rem 2rem; }
+  .section-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.75rem; }
+  .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: clamp(1.8rem, 4vw, 2.8rem); letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; max-width: 600px; }
+  .section-sub { font-size: 1rem; color: var(--ink2); font-weight: 300; max-width: 500px; line-height: 1.7; margin-top: 0.75rem; }
+  .section-head { margin-bottom: 3.5rem; }
+
+  /* HOW IT WORKS */
+  .how-section { background: var(--surface2); }
+  .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; max-width: 1100px; margin: 0 auto; }
+  .step-card {
+    background: var(--surface); border-radius: 16px; border: 1px solid var(--border2);
+    padding: 2rem 1.5rem; position: relative; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .step-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.07); }
+  .step-num { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 3.5rem; color: rgba(10,10,15,0.05); position: absolute; top: -0.5rem; right: 1rem; line-height: 1; pointer-events: none; }
+  .step-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 1.25rem; }
+  .step-icon.purple { background: rgba(108,71,255,0.1); }
+  .step-icon.teal { background: rgba(28,201,160,0.1); }
+  .step-icon.gold { background: rgba(232,168,56,0.1); }
+  .step-icon.ink { background: rgba(10,10,15,0.06); }
+  .step-card h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--ink); margin-bottom: 0.5rem; }
+  .step-card p { font-size: 0.88rem; color: var(--ink2); line-height: 1.65; font-weight: 300; }
+  .tag { display: inline-block; font-size: 0.68rem; font-weight: 600; padding: 3px 10px; border-radius: 50px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .tag-purple { background: rgba(108,71,255,0.1); color: var(--accent); }
+  .tag-teal { background: rgba(28,201,160,0.1); color: var(--teal); }
+  .tag-gold { background: rgba(232,168,56,0.12); color: #b07d1a; }
+
+  /* FEATURES */
+  .features-inner { max-width: 1100px; margin: 0 auto; }
+  .features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .feature-card { background: var(--surface2); border-radius: 16px; border: 1px solid var(--border2); padding: 2rem; transition: background 0.2s; }
+  .feature-card:hover { background: var(--surface3); }
+  .feature-card.large { grid-column: span 2; display: flex; align-items: center; gap: 3rem; }
+  .feature-card h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em; color: var(--ink); margin-bottom: 0.5rem; }
+  .feature-card p { font-size: 0.87rem; color: var(--ink2); line-height: 1.65; font-weight: 300; }
+  .feature-visual { flex: 0 0 280px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border2); padding: 1.25rem; }
+  .mock-poll { font-size: 0.82rem; }
+  .mock-poll-q { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; color: var(--ink); margin-bottom: 1rem; }
+  .mock-option { display: flex; align-items: center; gap: 10px; margin-bottom: 0.65rem; }
+  .mock-bar-wrap { flex: 1; background: var(--surface2); border-radius: 50px; height: 8px; overflow: hidden; }
+  .mock-bar { height: 100%; border-radius: 50px; }
+  .mock-pct { font-size: 0.72rem; color: var(--ink3); min-width: 30px; text-align: right; }
+  .mock-label { font-size: 0.78rem; color: var(--ink2); min-width: 60px; }
+
+  /* DEMO */
+  .demo-section { background: var(--ink); color: #fff; padding: 5rem 2rem; }
+  .demo-inner { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.2fr; gap: 4rem; align-items: center; }
+  .demo-section .section-label { color: var(--teal); }
+  .demo-section .section-title { color: #fff; }
+  .demo-section .section-sub { color: rgba(255,255,255,0.55); }
+  .demo-app-preview { background: rgba(255,255,255,0.04); border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; }
+  .demo-topbar { background: rgba(108,71,255,0.3); padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .demo-topbar-logo { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem; color: #fff; }
+  .demo-tabs { display: flex; padding: 1rem 1.25rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .demo-tab { padding: 0.5rem 1rem; font-size: 0.78rem; font-weight: 500; color: rgba(255,255,255,0.45); border-bottom: 2px solid transparent; cursor: pointer; font-family: inherit; background: none; border-top: none; border-left: none; border-right: none; transition: color 0.2s, border-color 0.2s; }
+  .demo-tab.active { color: #fff; border-bottom-color: var(--accent); }
+  .demo-body { padding: 1.25rem; }
+  .demo-field { margin-bottom: 0.75rem; }
+  .demo-field label { display: block; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.4); margin-bottom: 4px; }
+  .demo-field input { width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.82rem; color: rgba(255,255,255,0.85); font-family: inherit; outline: none; transition: border-color 0.2s; }
+  .demo-field input:focus { border-color: rgba(108,71,255,0.6); }
+  .demo-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .demo-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 0.6rem 1.25rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; font-family: inherit; width: 100%; margin-top: 0.5rem; transition: background 0.2s; }
+  .demo-btn:hover { background: var(--accent2); }
+  .demo-output { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 0.75rem; font-family: monospace; font-size: 0.72rem; color: var(--teal); margin-top: 0.75rem; min-height: 52px; border: 1px solid rgba(255,255,255,0.06); }
+
+  /* CTA */
+  .cta-section { padding: 6rem 2rem; text-align: center; background: linear-gradient(135deg, rgba(108,71,255,0.05) 0%, rgba(28,201,160,0.05) 100%); border-top: 1px solid var(--border2); border-bottom: 1px solid var(--border2); }
+
+  /* FOOTER */
+  footer { padding: 2rem 2.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-top: 1px solid var(--border2); }
+  .footer-note { font-size: 0.78rem; color: var(--ink3); }
+  .footer-links { display: flex; gap: 1.5rem; }
+  .footer-links a { font-size: 0.78rem; color: var(--ink3); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--ink); }
+
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.25rem; }
+    .nav-links { display: none; }
+    .features-grid { grid-template-columns: 1fr; }
+    .feature-card.large { grid-column: span 1; flex-direction: column; }
+    .feature-visual { flex: none; width: 100%; }
+    .demo-inner { grid-template-columns: 1fr; gap: 2rem; }
+    .steps-grid { grid-template-columns: 1fr; }
+    .hero-stat-divider { display: none; }
+    .demo-field-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">
+    <div class="nav-logo-dot"></div>
+    VoteStar
+  </a>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#demo">App</a>
+  </div>
+  <button class="nav-cta" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Launch App</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="hero-badge">
+    <div class="hero-badge-pulse"></div>
+    Live on Stellar Testnet
+  </div>
+  <h1>Polling that lives<br/><span class="accent-word">on-chain.</span> Forever <span class="teal-word">transparent.</span></h1>
+  <p class="hero-sub">Create polls, cast votes, and audit results — all secured by Soroban smart contracts on the Stellar network. No middlemen, no tampering.</p>
+  <div class="hero-actions">
+    <button class="btn-primary" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Open the App</button>
+    <a class="btn-secondary" href="#how">See how it works</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hero-stat-num">~3s</div>
+      <div class="hero-stat-label">Tx finality on Stellar</div>
+    </div>
+    <div class="hero-stat-divider"></div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">1 vote</div>
+      <div class="hero-stat-label">Per wallet, enforced on-chain</div>
+    </div>
+    <div class="hero-stat-divider"></div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">100%</div>
+      <div class="hero-stat-label">Auditable, public results</div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="section-head">
+      <div class="section-label">How it works</div>
+      <div class="section-title">From question to result in four steps</div>
+      <div class="section-sub">Powered by Soroban — Stellar's smart contract platform.</div>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-icon purple">🔗</div>
+        <h3>Connect wallet</h3>
+        <p>Sign in with Freighter, your Stellar browser wallet. One click, no passwords, non-custodial.</p>
+        <div style="margin-top:1rem;"><span class="tag tag-purple">Freighter</span></div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-icon teal">📋</div>
+        <h3>Create a poll</h3>
+        <p>Set a question, define the number of options, choose an end time. Your poll deploys to the Soroban contract instantly.</p>
+        <div style="margin-top:1rem;"><span class="tag tag-teal">On-chain</span></div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-icon gold">✅</div>
+        <h3>Cast votes</h3>
+        <p>Anyone with a Stellar wallet votes once. The contract enforces uniqueness — no double-voting, ever.</p>
+        <div style="margin-top:1rem;"><span class="tag tag-gold">Tamper-proof</span></div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <div class="step-icon ink">📊</div>
+        <h3>View results</h3>
+        <p>Results are live and public. Anyone can query the tally in real time with zero trust required.</p>
+        <div style="margin-top:1rem;"><span class="tag tag-purple">Transparent</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" style="padding:6rem 2rem;">
+  <div class="features-inner">
+    <div class="section-head">
+      <div class="section-label">Features</div>
+      <div class="section-title">Built for trust, not just convenience</div>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card large">
+        <div style="flex:1;">
+          <h3>Live vote tallies, always public</h3>
+          <p>Results are stored in the Soroban contract and readable by anyone — no API key, no backend, no trust needed. This is what on-chain transparency actually means.</p>
+        </div>
+        <div class="feature-visual">
+          <div class="mock-poll">
+            <div class="mock-poll-q">What is your favorite consensus mechanism?</div>
+            <div class="mock-option">
+              <div class="mock-label">Stellar SCP</div>
+              <div class="mock-bar-wrap"><div class="mock-bar" style="width:62%;background:var(--accent);"></div></div>
+              <div class="mock-pct">62%</div>
+            </div>
+            <div class="mock-option">
+              <div class="mock-label">PoS</div>
+              <div class="mock-bar-wrap"><div class="mock-bar" style="width:24%;background:var(--teal);"></div></div>
+              <div class="mock-pct">24%</div>
+            </div>
+            <div class="mock-option">
+              <div class="mock-label">PoW</div>
+              <div class="mock-bar-wrap"><div class="mock-bar" style="width:14%;background:var(--gold);"></div></div>
+              <div class="mock-pct">14%</div>
+            </div>
+            <div style="margin-top:1rem;font-size:0.7rem;color:var(--ink3);">87 total votes · Poll closes in 2 days</div>
+          </div>
+        </div>
+      </div>
+      <div class="feature-card">
+        <h3>One wallet, one vote</h3>
+        <p>Vote uniqueness is enforced by the smart contract via wallet address. No centralized authority decides — the code does.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Creator controls</h3>
+        <p>Only the poll creator can close a poll early. Auth is verified on-chain — there's no admin panel that can be hacked.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Time-bounded polls</h3>
+        <p>Set an end timestamp at creation. Polls auto-expire by ledger time — no manual intervention required.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Freighter integration</h3>
+        <p>Uses the official Stellar Freighter wallet API. Sign transactions without ever exposing your private key to this app.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO / APP -->
+<section class="demo-section" id="demo">
+  <div class="demo-inner">
+    <div>
+      <div class="section-label">The App</div>
+      <h2 class="section-title" style="color:#fff;max-width:100%;">Your polling dashboard</h2>
+      <p class="section-sub" style="color:rgba(255,255,255,0.5);margin-top:0.75rem;">Create polls, vote, and inspect results — all without leaving the browser. Wallet connection required for write actions.</p>
+      <div style="margin-top:2rem;display:flex;flex-direction:column;gap:0.75rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <div style="width:24px;height:24px;border-radius:50%;background:rgba(108,71,255,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;">✓</div>
+          <span style="font-size:0.88rem;color:rgba(255,255,255,0.65);">No server — reads go direct to Stellar RPC</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <div style="width:24px;height:24px;border-radius:50%;background:rgba(28,201,160,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;">✓</div>
+          <span style="font-size:0.88rem;color:rgba(255,255,255,0.65);">Testnet deployment, ready to explore</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <div style="width:24px;height:24px;border-radius:50%;background:rgba(232,168,56,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;">✓</div>
+          <span style="font-size:0.88rem;color:rgba(255,255,255,0.65);">Freighter wallet, one-click connect</span>
+        </div>
+      </div>
+    </div>
+    <div class="demo-app-preview">
+      <div class="demo-topbar">
+        <span class="demo-topbar-logo">🗳 VoteStar</span>
+        <button style="background:rgba(255,255,255,0.15);border:none;border-radius:6px;padding:4px 12px;font-size:0.72rem;color:#fff;cursor:pointer;font-family:inherit;">Connect Freighter</button>
+      </div>
+      <div class="demo-tabs">
+        <button class="demo-tab active" data-tab="create">Create Poll</button>
+        <button class="demo-tab" data-tab="vote">Vote</button>
+        <button class="demo-tab" data-tab="results">Results</button>
+      </div>
+      <div class="demo-body" id="demo-body">
+        <div class="demo-field">
+          <label>Poll ID (Symbol)</label>
+          <input type="text" value="my_poll_1" />
+        </div>
+        <div class="demo-field">
+          <label>Question</label>
+          <input type="text" value="What is your favorite option?" />
+        </div>
+        <div class="demo-field-row">
+          <div class="demo-field">
+            <label>Options count</label>
+            <input type="text" value="3" />
+          </div>
+          <div class="demo-field">
+            <label>End time (unix)</label>
+            <input type="text" value="1746000000" />
+          </div>
+        </div>
+        <button class="demo-btn">Create Poll</button>
+        <div class="demo-output">// Output will appear here after tx confirms...</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="section-label" style="text-align:center;">Get started</div>
+  <h2 class="section-title" style="text-align:center;max-width:100%;margin:0 auto;">Ready to run your first<br/>on-chain poll?</h2>
+  <p class="section-sub" style="margin:0.75rem auto 2.5rem;text-align:center;">Install Freighter, grab some testnet XLM from the faucet, and create your first poll in under a minute.</p>
+  <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+    <button class="btn-primary" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Open the App</button>
+    <a class="btn-secondary" href="https://freighter.app" target="_blank" rel="noopener">Get Freighter Wallet</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-note">VoteStar · Built on Stellar Soroban · Testnet</div>
+  <div class="footer-links">
+    <a href="#">Contract</a>
+    <a href="#">Docs</a>
+    <a href="#">GitHub</a>
+  </div>
+</footer>
+
+<script>
+  // Tab switching in demo
+  document.querySelectorAll('.demo-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.demo-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+
+  // Sticky nav shadow on scroll
+  window.addEventListener('scroll', () => {
+    const nav = document.querySelector('nav');
+    nav.style.boxShadow = window.scrollY > 10 ? '0 2px 20px rgba(0,0,0,0.07)' : 'none';
+  });
+</script>
+</body>
 </html>
